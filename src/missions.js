@@ -25,16 +25,16 @@ function rocket(G, x, z, h = 34) { const c = [[1, .1, .04], [1, .5, .05], [.1, .
 const RACE = [[353, -485], [464, -431], [525, -362], [684, -362], [836, -318], [950, -168], [983, 68]];
 
 export const MISSIONS = [
-  { name: 'Nayi Shuruaat', at: [743, 204], time: 'day', cars: .8, more: 'Drive faster next time for all three stars.',
-    intro: 'Night bus dropped you at Kanpur Central. Pocket empty, phone dead. Someone scratched a number on a tea stall wall: Munna Chacha — autowala. That is your only lead.',
+  { name: 'Ghar Wapsi', at: [743, 204], time: 'day', cars: .8, more: 'Drive faster next time for all three stars.',
+    intro: 'Ten years away, and you are back at Kanpur Central with one bag and an old school photo. The house is locked. Only Munna Chacha, who drove you to school every morning, still remembers you.',
     setup(S) { const w = S.w = way([743, 203], [696, -360]); S.auto = S.car('auto', S.side(w, 29, -1), null, .5); S.chacha = S.person('chacha', S.side(w, 25, .7), null, CHACHA); S.stand(S.side(w, 12, .9), S.chacha.h.pos); S.face(S.chacha, S.P.h.pos); },
     *run(S) {
       const w = S.w, c = S.chacha; S.goal('Meet Munna Chacha'); S.to(c.h.pos, { body: c.h.pos, r: 0, name: CHACHA }); S.tell('W A S D to walk, Shift to run, mouse to look around', 'Left thumb walks, right thumb looks around', 9); yield () => S.near(c.h.pos, 3); S.to(null); S.face(c, S.P.h.pos);
-      S.goal('Listen to Chacha'); yield S.say(CHACHA, 'Arre launde! Face pe thakaan dikh raha hai. Welcome to Kanpur — yahan sab mil jaata hai, bas himmat chahiye.'); yield S.say(CHACHA, 'Jeb khali? Tension mat le. Thaggu Ke Laddu ko ek delivery boy chahiye. Meri auto mein baith, pehle wahi le chal.');
+      S.goal('Listen to Chacha'); yield S.say(CHACHA, 'Arre! Chhotu? Itna lamba ho gaya! Das saal baad yaad aayi Kanpur ki?'); yield S.say(CHACHA, 'Ghar pe taala hai, toh pehle shehar se milo. Wahi purana auto, wahi raasta. Chal, ek gedi ho jaaye.');
       S.tell('Walk up to the auto and press E', 'Walk up to the auto and tap Take auto', 12); yield* S.getIn(S.auto, 'Get into the auto', 'the auto'); S.board(c, S.auto); S.up = true; S.time = 0; S.tell('W A S D to drive, H for the horn. Follow the blue line on the map', 'Pedals on the left, steering on the right. Follow the blue line on the map', 9);
-      const tour = [[710, 58, 60, 'Ghanta Ghar! That clock is right at least twice a day.'], [650, -160, 90, 'Keep left, mind the cows, and never stop honking. That is the whole driving test.'], [690, -300, 60, 'Smell that? Thaggu Ke Laddu. We are close!']]; S.say(CHACHA, 'Chalo beta! Auto ko pyar se chalana — yeh teri umar se bhi purani hai.');
+      const tour = [[710, 58, 60, 'Ghanta Ghar. You used to count its chimes from the back seat.'], [650, -160, 90, 'Your school bus broke down right here. Every second Monday.'], [690, -300, 60, 'Smell that? Thaggu Ke Laddu. Your report card was celebrated here.']]; S.say(CHACHA, 'Ab tu chala, main peeche baithta hoon. Dheere, purani yaadein hain.');
       S.rule(() => { const i = tour.findIndex(q => S.near({ x: q[0], z: q[1] }, q[2])); if (i >= 0 && !(S.quiet > 0)) S.say(CHACHA, tour.splice(i, 1)[0][3]); }); S.goal('Drive to Thaggu Ke Laddu'); yield* S.reach(along(w, w.len - 3, -2, {}), { r: 5, stop: 3.5, name: 'Thaggu Ke Laddu' });
-      const t = S.time; yield S.say(CHACHA, 'Shabash! Not one scratch. Well, not many.', 2.6); return { stars: by(t, 95, 150), text: 'Chacha put in a good word for you. You have a job.' };
+      const t = S.time; yield S.say(CHACHA, 'Dekha? Raasta tu bhoola nahi.', 2.6); return { stars: by(t, 95, 150), text: 'You are home. Chacha finds you work, so you can stay.' };
     } },
 
   { name: 'Garam Laddu', at: [694, -367], time: 'day', cars: .8, more: 'Hotter laddus earn more stars.',

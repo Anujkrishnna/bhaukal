@@ -31,7 +31,7 @@ Main roads, railway, metro and rivers follow the real map at a quarter of the di
 
 ## Story
 
-**Kanpur ka Boss** has eight missions and an ending. You arrive at Kanpur Central with one bag and no money. From there you deliver laddus, steal back an SUV, race on The Mall Road, drift at Green Park, shake off the police, break up a gang's stalls in a five-minute bawaal and chase Dabbu Don to the Ganga Barrage.
+**Kanpur ka Boss** has eight missions and an ending. You come back to Kanpur after ten years, with one bag and an old school photo. From there you deliver laddus, steal back an SUV, race on The Mall Road, drift at Green Park, shake off the police, break up a gang's stalls in a five-minute bawaal and chase Dabbu Don to the Ganga Barrage.
 
 Every mission earns one to three stars, and the stars decide your rank at the end. Progress is saved in the browser, and finished missions can be played again. Free play is open from the start.
 
