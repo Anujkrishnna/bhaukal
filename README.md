@@ -1,8 +1,21 @@
-# Kanpur Ragdoll City
+# भौकाल: Kanpur and Lucknow
 
-A 3D ragdoll sandbox with a story, set in a Kanpur-style city. Run through the bazaar, borrow an auto, spill a few thelas, and don't argue with the cows. It runs in the browser on desktop and phones.
+Two cities. One highway. Endless chaos. A 3D open-world browser game set on the roads of Kanpur and Lucknow.
 
-Built with [three.js](https://threejs.org), [Rapier](https://rapier.rs) physics and [Vite](https://vite.dev).
+**Play:** add your live link here
+
+## About this version
+
+Customised by **Anuj Kumar** ([GitHub](https://github.com/Anujkrishnna), [LinkedIn](https://www.linkedin.com/in/anuj-kumar-955b63314)), with AI assistance. It is based on [Kanpur Ragdoll City](https://github.com/lakshay-tiwari/kanpur-ragdoll-city) by **Lakshya Tiwari**, who built the original game.
+
+What this version changes:
+
+- A new opening story, "Ghar Wapsi", about coming home after ten years
+- Short childhood memories at chaurahas and neighbourhoods in free play
+- New map destinations: Bada Chauraha, Tatmill Chauraha, Gumti No. 5 and Yashoda Nagar
+- New start-page text and profile links
+
+Built with JavaScript, three.js, Rapier physics and Vite.
 
 ## Run it
 
