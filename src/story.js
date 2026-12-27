@@ -75,6 +75,7 @@ export class Story {
     else if (all) status = love ? '10 missions completed · BHARAT ❤️ ISHA · Kanpur City.' : 'Story finished. You are ' + rank(this.stars) + ', with ' + this.stars + ' of ' + (N * 3) + ' stars.';
     else if (n) status = 'Next is mission ' + (n + 1) + ' of ' + N + ', ' + MS[n].name + '. You have ' + this.stars + ' ' + (this.stars === 1 ? 'star' : 'stars') + '.';
     else if (love) status = '10 missions · Kanpur Edition · Bharat and Isha.';
+    else if (!n) status = 'Original Bhaukal mode · Kanpur and Lucknow.';
     put($('#tale'), (away && !all ? 'The story plays in Kanpur. ' : '') + status);
   }
   async missions() { const MS = this.MS, n = this.next, i = await this.card({ small: this.stars + ' of ' + (MS.length * 3) + ' stars', title: this.campaign === 'love' ? 'Bharat ❤️ Isha · Missions' : 'Kanpur ka Boss · Missions', list: MS.map((m, i) => [m.name, i <= n, this.r[i]?.[0] || 0]), acts: [['Back', -1]] }); if (i >= 0) this.start(i); else this.back(); }
@@ -115,7 +116,9 @@ export class Story {
   async leave(then) { const G = this.G; G.live = false; G.halt = true; this.hide(); this.clean(true); G.safe(); this.on = false; $('#hud').classList.remove('story'); G.hud.pts = G.hud.shown = this.was || 0; if (!then) this.back(); await this.light(); then?.(); }
   async light() { const G = this.G; while (G.busy) await nap(30); if (G.env.name !== G.clock) await G.setTime(G.clock, true); }
   async end() {
-    const G = this.G, E = this.finale; if (this.busy) return; this.busy = this.on = true; G.halt = true; $('#menu').classList.add('off'); this.clean(); G.traffic.share = 0; while (G.busy) await nap(30); await G.travel(...E.at, E.time); E.setup(this); this.busy = false; this.closing = true; this.film(true); G.halt = false; G.live = false; this.run = E.run(this);
+    const G = this.G, E = this.finale; if (this.busy) return; this.busy = this.on = true; G.halt = true; $('#menu').classList.add('off'); this.clean(); G.traffic.share = 0; while (G.busy) await nap(30); await G.travel(...E.at, E.time); E.setup(this);
+    if (E.look) { const P = G.player, at = P.pos, dx = E.look[0] - at.x, dz = E.look[1] - at.z, L = Math.hypot(dx, dz) || 1; const y = Math.atan2(dx, dz); P.h.yaw = y; P.yaw = y + PI; G.focus.copy(P.h.pos); G.cine = this.shot([at.x - dx / L * 18 - dz / L * 8, at.y + 6.5, at.z - dz / L * 18 + dx / L * 8], [at.x - dx / L * 11 - dz / L * 4, at.y + 4.8, at.z - dz / L * 11 + dx / L * 4], [E.look[0], 8, E.look[1]], 3.2, 44); }
+    this.busy = false; this.closing = true; this.film(true); G.halt = false; G.live = false; this.run = E.run(this);
   }
   skip() { if (this.time > 1.5) { this.time = 0; this.credits(); } }
   async credits() {
