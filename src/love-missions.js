@@ -101,7 +101,7 @@ export const LOVE_MISSIONS = [
       S.stand(S.side(S.w, 5, 1.5, -1), S.isha.h.pos);
     },
     *run(S) {
-      S.say('Isha', 'Mujhe coffee aur kuch snacks chahiye.');
+      yield S.say('Isha', 'Mujhe coffee aur kuch snacks chahiye.');
       yield S.say('Bharat', 'Jo madam bolein, bill hum bhar denge!');
       yield S.say('Isha', 'Aaj bade ameer ban rahe ho?');
       yield S.say('Bharat', 'Tumhare liye toh IIT wala budget bhi unlimited hai!');
