@@ -27,6 +27,8 @@ const meetIsha = (S, w, s = 12) => {
   return girl;
 };
 const ishaAtHbtuGate = S => S.person('kurti', { x: HBTU_ROAD[0] + 4, z: HBTU_ROAD[1] + 1, yaw: 0 }, null, 'Isha');
+const ishaAtCafe = S => S.person('kurti', { x: CAFE_ROAD[0] + 3, z: CAFE_ROAD[1] + 1, yaw: 0 }, null, 'Isha');
+const ishaAtMoti = S => S.person('kurti', { x: MOTI_WALK[0], z: MOTI_WALK[1], yaw: 0 }, null, 'Isha');
 const destination = (w, s = w.len - 8) => along(w, Math.max(3, Math.min(w.len - 3, s)), -2, {});
 function* pickupCutscene(S) {
   const p = S.bike.pos;
@@ -161,7 +163,7 @@ export const LOVE_MISSIONS = [
     intro: 'The café visit is over. Bharat asks for the next destination and Isha picks Moti Jheel Garden.',
     setup(S) {
       S.w = way(CAFE_ROAD, MOTI_ROAD);
-      S.isha = ishaAtHbtuGate(S);
+      S.isha = ishaAtCafe(S);
       S.bike = getBike(S, S.w, 22);
       S.stand(S.side(S.w, 5, 1.5, -1), S.isha.h.pos);
     },
@@ -172,6 +174,7 @@ export const LOVE_MISSIONS = [
       S.goal('Drive to Moti Jheel Garden');
       yield* S.getIn(S.bike, 'Get on the bike', 'the bike');
       S.board(S.isha, S.bike);
+      yield* pickupCutscene(S);
       S.up = true;
       yield* S.reach(destination(S.w), { r: 9, stop: 2.5, name: 'Moti Jheel Garden' });
       return win('Moti Jheel Garden unlocked. Time to slow down and enjoy the evening.');
@@ -226,9 +229,9 @@ export const LOVE_MISSIONS = [
     intro: 'It is getting late. Isha needs to return to HBTU. Bharat promises to drop her safely.',
     setup(S) {
       S.w = way(MOTI_ROAD, HBTU_ROAD);
-      S.isha = ishaAtHbtuGate(S);
+      S.isha = ishaAtMoti(S);
       S.bike = getBike(S, S.w, 22);
-      S.stand(S.side(S.w, 5, 1.5, -1), S.isha.h.pos);
+      S.stand({ x: MOTI_WALK[0] + 9, z: MOTI_WALK[1] + 4, yaw: Math.PI }, S.isha.h.pos);
     },
     *run(S) {
       yield S.say('Isha', 'Chalo ab mujhe college drop kar do.');
@@ -238,6 +241,7 @@ export const LOVE_MISSIONS = [
       S.goal('Drop Isha safely at HBTU');
       yield* S.getIn(S.bike, 'Start the ride back to HBTU', 'the bike');
       S.board(S.isha, S.bike);
+      yield* pickupCutscene(S);
       S.up = true;
       yield* S.reach(destination(S.w, S.w.len - 24), { r: 9, stop: 2.5, name: 'HBTU approach road' });
       S.alight(S.isha, S.side(S.w, S.w.len - 14, 1.2));
