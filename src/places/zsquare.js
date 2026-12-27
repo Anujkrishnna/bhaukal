@@ -36,7 +36,7 @@ export default function mall(c, b) {
   // gate arch with the name
   inFrame(c, F, () => { v.mat('#178a8a', .6).box(18.9, 2.9, zt, 1.1, 5.6, .7).box(32.1, 2.9, zt, 1.1, 5.6, .7).mat('#e8e6de', .6).box(25.5, 5.5, zt, 14.4, 1.7, .6); v.mat('#e6c02f', .6); for (let i = 0; i < 4; i++) v.box(20.6 + i * 3.2, .6, zt + .2, 1.9, .07, .06).box(20.6 + i * 3.2, 1.05, zt + .2, 1.9, .07, .06).box(19.7 + i * 3.2, .6, zt + .2, .07, 1, .07).box(21.5 + i * 3.2, .6, zt + .2, .07, 1, .07); }); for (const x of [18.9, 32.1]) F.col(x, 2.9, zt, .6, 2.9, .4); sign(c, F, 25.5, 4.75, zt + .32, 1.5, 'zGate', { glow: .6, w: 10.6 }); sign(c, F, 18.9, .5, zt + .37, 4, 'zSide', { glow: .4 }); sign(c, F, 32.1, .5, zt + .37, 4, 'zSide', { glow: .4 }); { const B = new Frame(X + 25.5, Z + zt, Math.PI); sign(c, B, 0, 4.75, .32, 1.5, 'zGate', { glow: .6, w: 10.6 }); }
   for (const x of [8, 40, 54, 68]) lampPost(c, X + x, Z + 6.4); for (const x of [22, 30]) lamp(v, F, x, 5, 8, 6); // Public parking now sits in the forecourt, on the street-facing side of the main entrance.
-  for (const [t, x] of [['suv', 5.5], ['hatch', 13], ['sedan', 39.5], ['hatch', 47], ['suv', 54.5], ['sedan', 62], ['hatch', 69.5]]) park(t, F, x, 18.2, q.chance(.5) ? 0 : Math.PI);
+  for (const [t, x] of [['suv', 5.5], ['hatch', 13], ['sedan', 39.5], ['hatch', 47], ['suv', 54.5], ['sedan', 62], ['hatch', 69.5]]) park(t, F, x, 18.2, Math.PI / 2);
   for (let i = 0; i < 6; i++) park(q.pick(['bike', 'scoot']), F, 4 + i * 1.5, 16.9, .1); put('bench', F, 15.5, 5.2, 0); put('bench', F, 36.4, 5.2, 0); put('thela', F, 10, zt + 3, 0); 
   city.names.push(['ज़ेड स्क्वायर', 84, -72, 13]); b.room = { r: [X + 20, X + 33, Z + 4.4, Z + 10.6], g: [[X + 25.5, b.z1 - 1.3, X + 25.5, Z + 10.4, [2, 3]]], u: .42 };
 }
