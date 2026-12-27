@@ -62,7 +62,7 @@ export class Story {
   menu() {
     const G = this.G, page = this.page || 'home', love = this.campaign === 'love';
     const town = G.choiceTown?.() || G.town();
-    const showTown = page === 'home' || page === 'stories' || (this.free && !this.on);
+    const showTown = page === 'home' || page === 'stories';
     $('#mode-select').hidden = page !== 'stories';
     $('#modes').hidden = page === 'stories';
     mark(town, !showTown, G.started);
@@ -90,11 +90,12 @@ export class Story {
     }
 
     const MS = this.MS, n = this.next, N = MS.length, all = n >= N;
-    const play = ['Keep going', () => G.play()], roam = ['Free Play', () => G.play()];
+    const play = [this.free && !this.on ? 'Resume Free Play' : 'Keep going', () => G.play()], roam = ['Free Play', () => G.play()];
     const list = n ? ['Missions', () => this.missions()] : null;
     const go = [n ? 'Continue Story' : (love ? 'Start Bharat ❤️ Isha Story' : 'Start Kanpur Bhaukaal'), () => this.start(n)];
     let b;
     if (this.on) b = [play, ['Restart mission', () => this.start(this.n, true)], ['Leave mission', () => this.leave()]];
+    else if (this.free) b = [play, go, list];
     else if (all) b = [roam, list, null];
     else if (n) b = [go, list, roam];
     else b = [go, roam, null];
