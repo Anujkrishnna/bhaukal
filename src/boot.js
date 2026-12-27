@@ -15,7 +15,7 @@ export async function grab(url, type) {
       const parts = [], from = r.body.getReader(); let bytes = 0;
       for (;;) { const { done, value } = await from.read(); if (done) break; parts.push(value); bytes += value.byteLength; calm(); }
       let out;
-      if (type === 'blob') out = new Blob(parts, { type: r.headers.get('content-type') || '' });
+      if (type == null || type === 'blob') out = new Blob(parts, { type: r.headers.get('content-type') || '' });
       else {
         const data = new Uint8Array(bytes); let offset = 0;
         for (const part of parts) { data.set(part, offset); offset += part.byteLength; }
