@@ -23,6 +23,7 @@ await new Promise(r => setTimeout(r, 30)); await RAPIER.init(); await Promise.ra
 const ctx = $('#c').getContext('webgl2', { alpha: false, antialias: true, depth: true, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: qs.has('test') }); // opaque canvas: soft leaf edges must not show the page behind
 if (!ctx) throw new Error('No WebGL2');
 if (window.boot) window.boot.lost = () => ctx.isContextLost();
+$('#c').addEventListener('webglcontextlost', e => { e.preventDefault(); store('klv', 0); window.boot?.fail?.('Graphics lost'); });
 const renderer = new THREE.WebGLRenderer({ canvas: $('#c'), context: ctx, antialias: true }); renderer.toneMapping = THREE.CustomToneMapping; renderer.info.autoReset = true; renderer.setOpaqueSort((a, b) => a.renderOrder - b.renderOrder || U.uLite.value && a.material.id - b.material.id || nearOf(a.object) - nearOf(b.object) || a.material.id - b.material.id || a.id - b.id);
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, .12, 1300); loadCars(`${import.meta.env.BASE_URL}sounds/cars.bin`).catch(() => { /* cars then use the sounds made in code */ }); const [skies] = await Promise.all([loadSkies(), initMaterials(), loadPeople(renderer), loadThings(renderer), grab(`${import.meta.env.BASE_URL}map/kanpur.json`, 'json').then(openMap)]);
 await initDesi(renderer, () => new Promise(r => setTimeout(r, 0))); const world = new RAPIER.World({ x: 0, y: -13, z: 0 }); world.timestep = 1 / 60; world.integrationParameters.numSolverIterations = 4;

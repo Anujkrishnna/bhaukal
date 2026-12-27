@@ -1,10 +1,15 @@
 // Optional 10-mission Bharat x Isha campaign. The original Kanpur ka Boss missions stay unchanged.
+import * as THREE from 'three';
 import { way } from './racers.js';
-import { along } from './net.js';
+import { along, roadAt } from './net.js';
 
-// Bharat starts at the IIT Kanpur landmark; travel begins from its nearest mapped approach road.
-const IIT_LANDMARK = [-2197.47, -1435.51]; // IIT Kanpur place marker from the city map
-const IIT_ROAD = [-1983.54, -1569.43]; // nearest connected drivable road to the IIT Kanpur landmark
+// Quarter-scale game coordinates snapped to the mapped roads at the real locations.
+const IIT_ROAD = [-1863.73, -1399.40]; // GT Road beside IIT Kanpur Main Gate No. 1 (26.51097, 80.24666)
+const IIT_GATE = [-1864.61, -1398.65]; // gate-facing camera target
+const KALYANPUR_ROAD = [-1710.49, -1193.08]; // Bithoor Road beside Kalyanpur Metro (26.503462, 80.252681)
+const SPM_HOSPITAL_ROAD = [-1559.64, -1063.17]; // SPM Hospital Metro approach
+const VISHWAVIDYALAYA_ROAD = [-1349.81, -996.90]; // Vishwavidyalaya Metro approach
+const GURUDEV_ROAD = [-921.03, -858.92]; // Gurudev Chauraha Metro approach (26.491665, 80.284595)
 const MIDWAY = [-1280, -1180];
 const HBTU_ROAD = [-350.8, -951.2];
 const HBTU_GATE = [-350.8, -941.2];
@@ -30,6 +35,21 @@ const ishaAtHbtuGate = S => S.person('kurti', { x: HBTU_ROAD[0] + 4, z: HBTU_ROA
 const ishaAtCafe = S => S.person('kurti', { x: CAFE_ROAD[0] + 3, z: CAFE_ROAD[1] + 1, yaw: 0 }, null, 'Isha');
 const ishaAtMoti = S => S.person('kurti', { x: MOTI_WALK[0], z: MOTI_WALK[1], yaw: 0 }, null, 'Isha');
 const destination = (w, s = w.len - 8) => along(w, Math.max(3, Math.min(w.len - 3, s)), -2, {});
+function iitGate(S, w) {
+  const p = along(w, 4, 0, {}), road = roadAt(p.x, p.z), half = Math.max(3.5, Math.min(road?.s.h || 5, 10));
+  const gate = new THREE.Group(), brick = new THREE.MeshBasicMaterial({ color: '#8f3a2e' }), cap = new THREE.MeshBasicMaterial({ color: '#dfc69c' });
+  for (const x of [-half - .35, half + .35]) {
+    const pillar = new THREE.Mesh(new THREE.BoxGeometry(.7, 4.3, .7), brick); pillar.position.set(x, 2.15, 0); gate.add(pillar);
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(1, .24, 1), cap); crown.position.set(x, 4.38, 0); gate.add(crown);
+  }
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(half * 2 + 1.4, .62, .85), brick); beam.position.set(0, 4.16, 0); gate.add(beam);
+  const board = S.cloth(Math.min(half * 1.8, 11), 1.1, (k, W, H) => {
+    k.fillStyle = '#173b64'; k.fillRect(0, 0, W, H); k.strokeStyle = '#e9bd56'; k.lineWidth = 9; k.strokeRect(7, 7, W - 14, H - 14);
+    k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillStyle = '#fff4d9'; k.font = '900 32px Arial'; k.fillText('IIT KANPUR · GATE NO. 1', W / 2, H * .39, W - 22);
+    k.fillStyle = '#f5cb62'; k.font = '800 25px sans-serif'; k.fillText('आईआईटी कानपुर', W / 2, H * .73, W - 22);
+  });
+  board.position.set(0, 4.15, .48); gate.add(board); gate.position.set(p.x, 0, p.z); gate.rotation.y = p.yaw; S.add(gate);
+}
 function* pickupCutscene(S) {
   const p = S.bike.pos;
   S.goal('Isha is riding with Bharat');
@@ -42,23 +62,32 @@ function* pickupCutscene(S) {
 export const LOVE_MISSIONS = [
   {
     name: 'Chalo Aaj Milte Hain!',
-    at: IIT_LANDMARK, look: IIT_LANDMARK, time: 'day', cars: .85,
-    intro: 'Bharat is at the IIT Kanpur landmark. Isha messages him, and he gets his bike ready for the journey to meet her at HBTU.',
+    at: IIT_ROAD, look: IIT_GATE, time: 'day', cars: .85,
+    intro: 'Start: IIT Kanpur Main Gate No. 1, NH 34, Nankari, Kalyanpur, Kanpur, Uttar Pradesh 208016. Ride to Kalyanpur Metro Station, Bithoor Road, Gooba Gardens, Kalyanpur; continue past SPM Hospital and Vishwavidyalaya Metro stations to Gurudev Chauraha Metro Station, Khyora, Kanpur 208024; finish at HBTU East Campus, Nawabganj, Kanpur 208002.',
     setup(S) {
-      S.w = way(IIT_ROAD, HBTU_ROAD);
-      S.bike = getBike(S, S.w, 18);
+      S.w = way(IIT_ROAD, KALYANPUR_ROAD, SPM_HOSPITAL_ROAD, VISHWAVIDYALAYA_ROAD, GURUDEV_ROAD, HBTU_ROAD);
+      iitGate(S, S.w);
+      S.bike = getBike(S, S.w, 14);
     },
     *run(S) {
       yield S.say('Isha', 'Kya kar rahe ho?');
       yield S.say('Bharat', 'Bas tumhara intezaar, aur kya!');
       yield S.say('Isha', 'Toh milne aa jao na.');
       yield S.say('Bharat', 'Madam, bas 5 minute mein nikal raha hoon!');
-      S.goal('Take your bike and leave IIT Kanpur');
-      S.tell('Walk up to the bike and press E', 'Walk up to the bike and tap Take', 8);
+      S.goal('Take your bike at IIT Kanpur Main Gate No. 1');
+      S.tell('Walk to the bike beside IIT Gate and press E', 'Walk to the bike beside IIT Gate and tap Take', 8);
       yield* S.getIn(S.bike, 'Take your bike', 'the bike');
       S.up = true;
-      yield* S.reach(destination(S.w, 110), { r: 9, stop: 3, name: 'IIT campus exit' });
-      return win('Bharat is out of the hostel area. The Kanpur road trip to Isha begins.');
+      S.goal('Ride to Kalyanpur Metro Station');
+      S.tell('Follow the route from IIT Gate along NH 34 / Bithoor Road to Kalyanpur Metro Station', 'Follow the blue route to Kalyanpur Metro Station', 8);
+      yield* S.reach({ x: KALYANPUR_ROAD[0], z: KALYANPUR_ROAD[1] }, { r: 13, stop: 3, name: 'Kalyanpur Metro Station · Bithoor Road, Gooba Gardens' });
+      yield S.say('Bharat', 'Kalyanpur Metro aa gaya. Ab SPM Hospital aur Vishwavidyalaya Metro ke paas se hote hue Gurudev Chauraha chalna hai.');
+      S.goal('Continue to Gurudev Chauraha Metro Station');
+      yield* S.reach({ x: GURUDEV_ROAD[0], z: GURUDEV_ROAD[1] }, { r: 14, stop: 3, name: 'Gurudev Chauraha Metro Station · Khyora' });
+      yield S.say('Bharat', 'Gurudev Chauraha aa gaya. Ab HBTU East Campus, Nawabganj chalte hain.');
+      S.goal('Reach HBTU East Campus, Nawabganj');
+      yield* S.reach({ x: HBTU_GATE[0], z: HBTU_GATE[1] }, { r: 80, stop: 3, name: 'HBTU East Campus Main Gate · Nawabganj' });
+      return win('Bharat reaches HBTU East Campus in Nawabganj after riding through Kalyanpur and Gurudev Chauraha.');
     }
   },
   {

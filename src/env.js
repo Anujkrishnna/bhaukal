@@ -49,7 +49,14 @@ export function makeEnv(renderer, scene, skies, camera, meanwhile) {
     // new light and shadow for the place the player has moved to
     *move(px, pz) { yield* bakeLight(renderer, { sunE: sun.color }, env.name === 'night', px, pz, true); at.x = px; at.z = pz; fit(U.uSunDir.value); },
     bake(camera, pools) { const dyn = []; scene.traverse(o => { if (o.isMesh && o.castShadow && !o.userData.static) dyn.push(o); }); const st = []; for (const p of pools) { p.update(null, at, true); for (const l of p.lods) { l.im.castShadow = true; st.push(l.im); } } const hide = dyn.filter(o => !st.includes(o)); hide.forEach(o => o.castShadow = false); scene.traverse(o => { if (o.userData.static) { o.castShadow = true; st.push(o); } }); sun.shadow.needsUpdate = true; renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); st.forEach(o => o.castShadow = false); hide.forEach(o => o.castShadow = true); },
-    adapt(p, dt) { const t = TIMES[env.name], want = env.exposure * Math.min(t.adapt, Math.max(.8, Math.pow(t.ref / Math.max(level(p.x, p.z), 1e-3), .72))); env.ex = env.ex === undefined || dt > .5 ? want : env.ex + (want - env.ex) * (1 - Math.exp(-1.8 * dt)); renderer.toneMappingExposure = env.ex; },
+    adapt(p, dt) {
+      const t = TIMES[env.name], sample = level(p.x, p.z);
+      const raw = Number.isFinite(sample) && sample > 1e-3 ? Math.pow(t.ref / sample, .72) : 1;
+      const gain = Math.max(.8, Math.min(t.adapt, 1.8, Number.isFinite(raw) ? raw : 1));
+      const want = env.exposure * gain;
+      env.ex = env.ex === undefined || dt > .5 ? want : env.ex + (want - env.ex) * (1 - Math.exp(-1.8 * dt));
+      renderer.toneMappingExposure = env.ex;
+    },
     follow(p) { const d = U.uSunDir.value; right.crossVectors(Y, d).normalize(); up.crossVectors(d, right); const px = 76 / 1024, a = Math.round(p.dot(right) / px) * px, b = Math.round(p.dot(up) / px) * px, c = p.dot(d); near.target.position.set(0, 0, 0).addScaledVector(right, a).addScaledVector(up, b).addScaledVector(d, c); near.position.copy(near.target.position).addScaledVector(d, 100); if (!near.shadow.autoUpdate) near.shadow.needsUpdate = env.odd = !env.odd; /* moving shadows redrawn every second picture */ } };
   return env;
 }
