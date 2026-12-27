@@ -11,8 +11,17 @@ export async function grab(url, type) {
   for (let n = 0; ; n++) {
     const stop = new AbortController(); let t; const calm = () => { clearTimeout(t); t = setTimeout(() => stop.abort(), 25000); };
     try {
-      calm(); const r = await fetch(url, { signal: stop.signal }); if (!r.ok) throw new Error(r.status); const parts = [], from = r.body.getReader(); for (;;) { const { done, value } = await from.read(); if (done) break; parts.push(value); calm(); }
-      const b = new Blob(parts, { type: r.headers.get('content-type') || '' }), out = type === 'json' ? JSON.parse(await b.text()) : type === 'arrayBuffer' ? await b.arrayBuffer() : b; progress(40 * ++here / Math.max(asked, 55)); return out;
+      calm(); const r = await fetch(url, { signal: stop.signal }); if (!r.ok) throw new Error(r.status);
+      const parts = [], from = r.body.getReader(); let bytes = 0;
+      for (;;) { const { done, value } = await from.read(); if (done) break; parts.push(value); bytes += value.byteLength; calm(); }
+      let out;
+      if (type == null || type === 'blob') out = new Blob(parts, { type: r.headers.get('content-type') || '' });
+      else {
+        const data = new Uint8Array(bytes); let offset = 0;
+        for (const part of parts) { data.set(part, offset); offset += part.byteLength; }
+        out = type === 'json' ? JSON.parse(new TextDecoder().decode(data)) : data.buffer;
+      }
+      progress(40 * ++here / Math.max(asked, 55)); return out;
     } catch (e) { if (n >= 3) throw new Error(`Download failed: ${url.split('/').pop()} (${e.message})`); await wait(500 * 2 ** n); } finally { clearTimeout(t); }
   }
 }
