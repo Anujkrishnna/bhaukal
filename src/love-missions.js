@@ -29,10 +29,10 @@ const meetIsha = (S, w, s = 12) => {
 const ishaAtHbtuGate = S => S.person('kurti', { x: HBTU_ROAD[0] + 4, z: HBTU_ROAD[1] + 1, yaw: 0 }, null, 'Isha');
 const destination = (w, s = w.len - 8) => along(w, Math.max(3, Math.min(w.len - 3, s)), -2, {});
 function* pickupCutscene(S) {
-  const p = S.bike.pos, q = S.isha.h.pos;
+  const p = S.bike.pos;
   S.goal('Isha is riding with Bharat');
   S.film(true);
-  S.shot([p.x + 6, 3.5, p.z + 7], [p.x + 3.2, 2.7, p.z + 3.8], [q.x, 1.35, q.z], 2.7, 44);
+  S.shot([p.x + 6, 3.5, p.z + 7], [p.x + 3.2, 2.7, p.z + 3.8], [p.x, p.y + 1.45, p.z], 2.7, 44);
   yield 2.8;
   S.film(false);
 }
