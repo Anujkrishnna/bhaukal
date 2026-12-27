@@ -2,11 +2,18 @@
 import { way } from './racers.js';
 import { along } from './net.js';
 
-const IIT = [-2196.7, -1436.3];
+// Story arrival points are on/near the roads that face each landmark entrance.
+const IIT_ROAD = [-2296.57, -1145.06]; // nearest mapped IIT approach road; the campus gate is off this road
+const IIT_GATE = [-2196.7, -1378.1];
 const MIDWAY = [-1280, -1180];
-const HBTU = [-350.8, -913.1];
-const CAFE = [730.4, -400.1];       // Z Square / Mall Road area
-const MOTI = [-199.3, -443.4];      // Moti Jheel Garden
+const HBTU_ROAD = [-350.8, -951.2];
+const HBTU_GATE = [-350.8, -941.2];
+const CAFE_ROAD = [700.7, -376.9];     // The Mall Road, in front of Z Square's main entrance
+const CAFE_GATE = [705.7, -385.6];
+const MOTI_ROAD = [-164.4, -437.4];   // mapped road beside Moti Jheel's entrance
+const MOTI_GATE = [-174.4, -437.4];
+const MOTI_WALK = [-180.5, -422];     // dry outer walking path beside the lake
+const MOTI_VIEW = [-201.9, -417];     // garden path on the north side of the lake
 
 const win = text => ({ stars: 3, text });
 const getBike = (S, w, s = 18) => {
@@ -20,14 +27,22 @@ const meetIsha = (S, w, s = 12) => {
   return girl;
 };
 const destination = (w, s = w.len - 8) => along(w, Math.max(3, Math.min(w.len - 3, s)), -2, {});
+function* pickupCutscene(S) {
+  const p = S.bike.pos, q = S.isha.h.pos;
+  S.goal('Isha is riding with Bharat');
+  S.film(true);
+  S.shot([p.x + 6, 3.5, p.z + 7], [p.x + 3.2, 2.7, p.z + 3.8], [q.x, 1.35, q.z], 2.7, 44);
+  yield 2.8;
+  S.film(false);
+}
 
 export const LOVE_MISSIONS = [
   {
     name: 'Chalo Aaj Milte Hain!',
-    at: IIT, time: 'day', cars: .85,
+    at: IIT_ROAD, look: IIT_GATE, time: 'day', cars: .85,
     intro: 'IIT Kanpur hostel. Bharat is relaxing when Isha messages him. He grabs his bike and heads out to meet her at HBTU.',
     setup(S) {
-      S.w = way(IIT, HBTU);
+      S.w = way(IIT_ROAD, HBTU_ROAD);
       S.bike = getBike(S, S.w, 18);
     },
     *run(S) {
@@ -48,7 +63,7 @@ export const LOVE_MISSIONS = [
     at: MIDWAY, time: 'day', cars: 1,
     intro: 'Bharat is on the road between IIT Kanpur and HBTU. Traffic, horns and Kanpur ka asli bhaukaal. Isha is waiting.',
     setup(S) {
-      S.w = way(MIDWAY, HBTU);
+      S.w = way(MIDWAY, HBTU_ROAD);
       S.bike = getBike(S, S.w, 16);
     },
     *run(S) {
@@ -66,36 +81,37 @@ export const LOVE_MISSIONS = [
   },
   {
     name: 'Isha Se Mulakaat',
-    at: HBTU, time: 'day', cars: .8,
-    intro: 'Bharat reaches HBTU. Isha walks out of the college gate, ready for their day together.',
+    at: HBTU_ROAD, look: HBTU_GATE, time: 'day', cars: .8,
+    intro: 'Bharat reaches HBTU. Isha walks out of the college gate, ready for the day ahead.',
     setup(S) {
-      S.w = way(HBTU, CAFE);
+      S.w = way(HBTU_ROAD, CAFE_ROAD);
       S.isha = meetIsha(S, S.w, 11);
       S.bike = getBike(S, S.w, 25);
       S.stand(S.side(S.w, 6, 1.5, -1), S.isha.h.pos);
       S.face(S.isha, S.P.h.pos);
     },
     *run(S) {
-      S.goal('Meet Isha at HBTU');
+      S.goal('Reach Isha at HBTU');
       yield* S.reach(S.isha.h.pos, { r: 3.5, name: 'Isha' });
       yield S.say('Isha', 'Itni der laga di?');
       yield S.say('Bharat', 'Traffic tha madam, warna hum toh kabke aa jaate!');
       yield S.say('Isha', 'Achha ji, ab kahan chalein?');
       yield S.say('Bharat', 'Jahan aapka hukm!');
-      S.goal('Pick up Isha and start the date');
+      S.goal('Pick up Isha and start their journey');
       S.tell('Get on your bike. Isha will ride with you', 'Take the bike. Isha will ride with you', 7);
       yield* S.getIn(S.bike, 'Pick up Isha', 'the bike');
       S.board(S.isha, S.bike);
+      yield* pickupCutscene(S);
       S.up = true;
-      return win('Isha is on the bike. The date is officially on.');
+      return win('Isha is on the bike. The Kanpur journey begins.');
     }
   },
   {
     name: 'Coffee Pe Charcha',
-    at: HBTU, time: 'golden', cars: .9,
+    at: HBTU_ROAD, look: HBTU_GATE, time: 'golden', cars: .9,
     intro: 'Bharat and Isha ride towards a café near Z Square. Coffee and snacks are on the menu.',
     setup(S) {
-      S.w = way(HBTU, CAFE);
+      S.w = way(HBTU_ROAD, CAFE_ROAD);
       S.isha = meetIsha(S, S.w, 10);
       S.bike = getBike(S, S.w, 22);
       S.stand(S.side(S.w, 5, 1.5, -1), S.isha.h.pos);
@@ -108,17 +124,18 @@ export const LOVE_MISSIONS = [
       S.goal('Drive to the Kanpur café');
       yield* S.getIn(S.bike, 'Get ready for the café', 'the bike');
       S.board(S.isha, S.bike);
+      yield* pickupCutscene(S);
       S.up = true;
       yield* S.reach(destination(S.w), { r: 9, stop: 2.5, name: 'Kanpur Café · Z Square' });
-      return win('Coffee date unlocked. A little coffee, a lot of conversation.');
+      return win('Coffee stop unlocked. A little coffee, a lot of conversation.');
     }
   },
   {
     name: 'Ek Selfie Toh Banti Hai',
-    at: CAFE, time: 'golden', cars: .5,
+    at: CAFE_ROAD, look: CAFE_GATE, time: 'golden', cars: .5,
     intro: 'Coffee is done, but Isha wants a picture together. Find the perfect spot and capture the moment.',
     setup(S) {
-      S.w = way(CAFE, MOTI);
+      S.w = way(CAFE_ROAD, MOTI_ROAD);
       S.isha = meetIsha(S, S.w, 8);
       S.stand(S.side(S.w, 6, 1.6, -1), S.isha.h.pos);
     },
@@ -139,10 +156,10 @@ export const LOVE_MISSIONS = [
   },
   {
     name: 'Agle Padav Ki Taiyari',
-    at: CAFE, time: 'golden', cars: .9,
+    at: CAFE_ROAD, look: CAFE_GATE, time: 'golden', cars: .9,
     intro: 'The café visit is over. Bharat asks for the next destination and Isha picks Moti Jheel Garden.',
     setup(S) {
-      S.w = way(CAFE, MOTI);
+      S.w = way(CAFE_ROAD, MOTI_ROAD);
       S.isha = meetIsha(S, S.w, 10);
       S.bike = getBike(S, S.w, 22);
       S.stand(S.side(S.w, 5, 1.5, -1), S.isha.h.pos);
@@ -161,14 +178,14 @@ export const LOVE_MISSIONS = [
   },
   {
     name: 'Motijheel Unlocked',
-    at: MOTI, time: 'golden', cars: .45,
+    at: MOTI_ROAD, look: MOTI_GATE, time: 'golden', cars: .45,
     intro: 'They have reached Moti Jheel Garden. Greenery, fresh air and a peaceful corner await.',
     setup(S) {
-      S.w = way(MOTI, HBTU);
-      S.isha = S.person('kurti', { x: MOTI[0] + 8, z: MOTI[1] + 5, yaw: 0 }, null, 'Isha');
+      S.w = way(MOTI_ROAD, HBTU_ROAD);
+      S.isha = S.person('kurti', { x: MOTI_WALK[0], z: MOTI_WALK[1], yaw: 0 }, null, 'Isha');
       S.stand(S.side(S.w, 7, 2, -1), S.isha.h.pos);
       S.face(S.isha, S.P.h.pos);
-      S.garden = { x: MOTI[0] + 16, z: MOTI[1] + 7 };
+      S.garden = { x: MOTI_VIEW[0], z: MOTI_VIEW[1] };
     },
     *run(S) {
       S.goal('Find Isha in Moti Jheel Garden');
@@ -182,12 +199,12 @@ export const LOVE_MISSIONS = [
   },
   {
     name: 'Thoda Pyaar, Thodi Masti',
-    at: MOTI, time: 'golden', cars: .4,
+    at: MOTI_ROAD, look: MOTI_GATE, time: 'golden', cars: .4,
     intro: 'Bharat and Isha sit together, laugh and share their favourite moments at the garden.',
     setup(S) {
-      S.w = way(MOTI, HBTU);
-      S.isha = S.person('kurti', { x: MOTI[0] + 10, z: MOTI[1] + 5, yaw: 0 }, null, 'Isha');
-      S.stand({ x: MOTI[0] + 5, z: MOTI[1] + 5, yaw: Math.PI }, S.isha.h.pos);
+      S.w = way(MOTI_ROAD, HBTU_ROAD);
+      S.isha = S.person('kurti', { x: MOTI_WALK[0], z: MOTI_WALK[1], yaw: 0 }, null, 'Isha');
+      S.stand({ x: MOTI_WALK[0] + 9, z: MOTI_WALK[1] + 4, yaw: Math.PI }, S.isha.h.pos);
       S.face(S.isha, S.P.h.pos);
     },
     *run(S) {
@@ -199,15 +216,15 @@ export const LOVE_MISSIONS = [
       yield S.say('Bharat', 'IIT mein coding ke saath dialogue writing bhi seekhi hai!');
       S.goal('Enjoy the last few minutes at the garden');
       yield 2.5;
-      return win('The best part of the date was simply spending time together.');
+      return win('The best part of their favourite part was simply spending time together.');
     }
   },
   {
     name: 'Ab Ghar Nahi, College Chalna Hai',
-    at: MOTI, time: 'night', cars: .9,
+    at: MOTI_ROAD, look: MOTI_GATE, time: 'night', cars: .9,
     intro: 'It is getting late. Isha needs to return to HBTU. Bharat promises to drop her safely.',
     setup(S) {
-      S.w = way(MOTI, HBTU);
+      S.w = way(MOTI_ROAD, HBTU_ROAD);
       S.isha = meetIsha(S, S.w, 10);
       S.bike = getBike(S, S.w, 22);
       S.stand(S.side(S.w, 5, 1.5, -1), S.isha.h.pos);
@@ -229,10 +246,10 @@ export const LOVE_MISSIONS = [
   },
   {
     name: 'The Last Goodbye',
-    at: HBTU, time: 'night', cars: .35,
+    at: HBTU_ROAD, look: HBTU_GATE, time: 'night', cars: .35,
     intro: 'Bharat drops Isha at the HBTU Main Gate. They say goodbye and promise to meet again soon.',
     setup(S) {
-      S.w = way(HBTU, CAFE);
+      S.w = way(HBTU_ROAD, CAFE_ROAD);
       S.isha = meetIsha(S, S.w, 9);
       S.stand(S.side(S.w, 5, 2, -1), S.isha.h.pos);
       S.face(S.isha, S.P.h.pos);
@@ -252,10 +269,10 @@ export const LOVE_MISSIONS = [
 ];
 
 export const LOVE_ENDING = {
-  at: HBTU,
+  at: HBTU_ROAD, look: HBTU_GATE,
   time: 'night',
   setup(S) {
-    S.w = way(HBTU, CAFE);
+    S.w = way(HBTU_ROAD, CAFE_ROAD);
     S.isha = meetIsha(S, S.w, 9);
     S.stand(S.side(S.w, 5, 2, -1), S.isha.h.pos);
     S.face(S.isha, S.P.h.pos);
