@@ -10,10 +10,13 @@ const mark = (town, hide, on) => { $('#town').hidden = !!hide; put($('#town span
 const GOLD = '#ffc22e', RED = '#ff4a2e';
 export class Story {
   constructor(G) {
-    this.G = G; this.campaign = 'boss'; this.on = this.hold = this.busy = this.free = this.ended = false; this.n = 0; this.r = []; this.miss = []; this.acts = []; this.empty();
+    this.G = G; this.campaign = 'boss'; this.selected = false; this.on = this.hold = this.busy = this.free = this.ended = false; this.n = 0; this.r = []; this.miss = []; this.acts = []; this.empty();
     this.loadCampaign();
     $('#alt').onclick = () => this.acts[1]?.(); $('#list').onclick = () => this.acts[2]?.();
-    $('#campaign').onclick = () => this.selectCampaign(); this.signs();
+    $('#classic-mode').onclick = () => this.selectCampaign('boss');
+    $('#love-mode').onclick = () => this.selectCampaign('love');
+    $('#switch-mode').onclick = () => this.showCampaigns();
+    this.signs();
     addEventListener('keydown', e => { if (e.code === 'Enter' && !e.repeat && this.pick && !document.activeElement?.closest?.('#card')) this.pick(this.main); else if (this.closing && this.run && !e.repeat && (e.code === 'Enter' || e.code === 'Space' || e.code === 'Escape')) this.skip(); });
     addEventListener('pointerdown', () => { if (this.closing && this.run) this.skip(); });
   }
@@ -32,10 +35,14 @@ export class Story {
       this.ended = !!k?.e && this.r.length === this.MS.length;
     } catch { /* nothing kept yet */ }
   }
-  selectCampaign() {
-    if (this.on || this.busy) return;
-    this.campaign = this.campaign === 'love' ? 'boss' : 'love';
+  selectCampaign(campaign) {
+    if (this.on || this.busy || !['boss', 'love'].includes(campaign)) return;
+    this.campaign = campaign; this.selected = true;
     this.free = false; this.loadCampaign(); this.menu();
+  }
+  showCampaigns() {
+    if (this.on || this.busy) return;
+    this.selected = false; this.free = false; this.menu();
   }
   get next() { return this.r.length; } get stars() { return this.r.reduce((n, q) => n + q[0], 0); } get P() { return this.G.player; } get touch() { return !!this.G.touch; }
   // how often this mission went wrong lately, four at most: each time it gets a little easier
@@ -45,21 +52,29 @@ export class Story {
   // ---- the menu: what its three buttons say and do
   first() { this.acts[0]?.(); }
   menu() {
-    const MS = this.MS, n = this.next, N = MS.length, all = n >= N, love = this.campaign === 'love';
+    const selecting = !this.selected, MS = this.MS, n = this.next, N = MS.length, all = n >= N, love = this.campaign === 'love';
+    $('#mode-select').hidden = !selecting;
+    $('#modes').hidden = selecting;
+    if (selecting) {
+      $('#town').hidden = true;
+      $('#switch-mode').hidden = true;
+      ['#play', '#alt', '#list'].forEach(s => { $(s).hidden = true; });
+      put($('#tale'), 'Choose an experience to begin.');
+      return;
+    }
     const play = ['Keep going', () => this.G.play()], roam = ['Free play', () => this.G.play()];
     const list = n ? ['Missions', () => this.missions()] : null;
-    const go = [n ? 'Continue story' : (love ? 'Start Love Story' : 'Start story'), () => this.start(n)];
-    $('#campaign').hidden = this.on;
-    put($('#campaign'), love ? 'Switch to Kanpur ka Boss' : 'Bharat ❤️ Isha · 10 Missions');
-    const away = !this.on && this.G.town() === 'Lucknow'; /* both stories take place in Kanpur */
-    mark(this.G.town(), this.on || this.G.police.stars > 0 || this.G.police.busy, this.G.started);
+    const go = [n ? 'Continue story' : (love ? 'Start Bharat Love Story' : 'Start story'), () => this.start(n)];
+    const away = !this.on && this.G.town() === 'Lucknow'; /* both stories currently use the Kanpur world */
+    mark(this.G.town(), love || this.on || this.G.police.stars > 0 || this.G.police.busy, this.G.started);
+    $('#switch-mode').hidden = this.on;
     const b = this.on ? [play, ['Restart mission', () => this.start(this.n, true)], ['Leave mission', () => this.leave()]] : this.free ? [play, ...all ? [list] : [go, list]] : all ? [roam, list] : away ? [roam, go, list] : [go, roam, list];
     ['#play', '#alt', '#list'].forEach((s, i) => { const q = b[i]; $(s).hidden = !q; this.acts[i] = q && q[1]; if (q) put($(s), q[0]); });
     let status = '';
     if (this.on) status = 'Mission ' + (this.n + 1) + ' of ' + N + ': ' + MS[this.n].name;
     else if (all) status = love ? '10 missions completed · BHARAT ❤️ ISHA · Kanpur City.' : 'Story finished. You are ' + rank(this.stars) + ', with ' + this.stars + ' of ' + (N * 3) + ' stars.';
     else if (n) status = 'Next is mission ' + (n + 1) + ' of ' + N + ', ' + MS[n].name + '. You have ' + this.stars + ' ' + (this.stars === 1 ? 'star' : 'stars') + '.';
-    else if (love) status = '10 Missions · Kanpur Edition · A GTA-style love story starring Bharat and Isha.';
+    else if (love) status = '10 missions · Kanpur Edition · Bharat and Isha.';
     put($('#tale'), (away && !all ? 'The story plays in Kanpur. ' : '') + status);
   }
   async missions() { const MS = this.MS, n = this.next, i = await this.card({ small: this.stars + ' of ' + (MS.length * 3) + ' stars', title: this.campaign === 'love' ? 'Bharat ❤️ Isha · Missions' : 'Kanpur ka Boss · Missions', list: MS.map((m, i) => [m.name, i <= n, this.r[i]?.[0] || 0]), acts: [['Back', -1]] }); if (i >= 0) this.start(i); else this.back(); }
@@ -71,7 +86,17 @@ export class Story {
     try {
       G.live = false; G.halt = true; this.hide(); $('#menu').classList.add('off'); while (G.busy) await nap(30); if (!this.on) this.was = hud.pts; const p = G.player.pos, near = again && G.started && G.env.name === M.time && Math.hypot(p.x - M.at[0], p.z - M.at[1]) < 70;
       G.started = this.on = true; this.free = false; this.n = i; this.clean(); G.traffic.share = M.cars ?? 1; if (near) { this.sweep(M.at[0], M.at[1], 60, true); G.land(...M.at); } else await G.travel(...M.at, M.time);
-      hud.pts = hud.shown = hud.n = hud.t = 0; M.setup(this); G.halt = false; G.cine = this.orbit();
+      hud.pts = hud.shown = hud.n = hud.t = 0; M.setup(this);
+      if (M.look) {
+        const P = G.player, at = P.pos, dx = M.look[0] - at.x, dz = M.look[1] - at.z, L = Math.hypot(dx, dz) || 1;
+        const y = Math.atan2(dx, dz); P.h.yaw = y; P.yaw = y + PI; G.focus.copy(P.h.pos);
+        G.halt = false;
+        G.cine = this.shot(
+          [at.x - dx / L * 18 - dz / L * 8, at.y + 6.5, at.z - dz / L * 18 + dx / L * 8],
+          [at.x - dx / L * 11 - dz / L * 4, at.y + 4.8, at.z - dz / L * 11 + dx / L * 4],
+          [M.look[0], 8, M.look[1]], 3.2, 44
+        );
+      } else { G.halt = false; G.cine = this.orbit(); }
       if (!again && !await this.card({ small: `Mission ${i + 1} of ${this.MS.length}`, title: M.name, text: M.intro, rows: this.r[i] ? [['Best so far', starry(this.r[i][0]), 1]] : [], acts: [['Start', 1], ['Back', 0]] })) { this.busy = false; return this.leave(); }
       this.begin(M.run(this));
     } finally { this.busy = false; }
