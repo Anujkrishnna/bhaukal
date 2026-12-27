@@ -17,6 +17,7 @@ export class Story {
     $('#classic-mode').onclick = () => this.selectCampaign('boss');
     $('#love-mode').onclick = () => this.selectCampaign('love');
     $('#switch-mode').onclick = () => this.showHome();
+    $('#back-story').onclick = () => this.showStoryChoices();
     this.signs();
     addEventListener('keydown', e => { if (e.code === 'Enter' && !e.repeat && this.pick && !document.activeElement?.closest?.('#card')) this.pick(this.main); else if (this.closing && this.run && !e.repeat && (e.code === 'Enter' || e.code === 'Space' || e.code === 'Escape')) this.skip(); });
     addEventListener('pointerdown', () => { if (this.closing && this.run) this.skip(); });
@@ -27,9 +28,9 @@ export class Story {
   get finale() { return this.campaign !== 'love' ? ENDING : this.storyCity === 'Lucknow' ? LOVE_LUCKNOW_ENDING : LOVE_ENDING; }
   get saveKey() { return this.campaign !== 'love' ? 'kstory' : this.storyCity === 'Lucknow' ? 'kstory-love-lucknow' : 'kstory-love'; }
   loadCampaign() {
-    this.r = []; this.miss = []; this.ended = false; this.loadedSaveKey = this.saveKey;
+    this.r = []; this.miss = []; this.ended = false; this.activeSaveKey = this.saveKey;
     try {
-      const k = JSON.parse(saved.get(this.saveKey));
+      const k = JSON.parse(saved.get(this.activeSaveKey));
       if (Array.isArray(k?.r)) for (const q of k.r.slice(0, this.MS.length)) {
         if (!Array.isArray(q) || !q.every(Number.isFinite) || q.length < 3) break;
         this.r.push([clamp(Math.round(q[0]), 1, 3), Math.max(0, q[1]), Math.max(0, q[2])]);
@@ -54,7 +55,7 @@ export class Story {
   get next() { return this.r.length; } get stars() { return this.r.reduce((n, q) => n + q[0], 0); } get P() { return this.G.player; } get touch() { return !!this.G.touch; }
   // how often this mission went wrong lately, four at most: each time it gets a little easier
   get ease() { return Math.min(4, this.miss[this.n] || 0); }
-  keep() { saved.set(this.saveKey, JSON.stringify({ r: this.r, e: +this.ended })); }
+  keep() { saved.set(this.activeSaveKey || this.saveKey, JSON.stringify({ r: this.r, e: +this.ended })); }
 
   // ---- the menu: what its three buttons say and do
   first() { this.acts[0]?.(); }
@@ -66,6 +67,7 @@ export class Story {
     $('#modes').hidden = page === 'stories';
     mark(town, !showTown, G.started);
     $('#switch-mode').hidden = page !== 'stories';
+    $('#back-story').hidden = page !== 'campaign' || this.on;
     if (page === 'stories') {
       put($('#classic-mode'), 'Kanpur Bhaukaal');
       put($('#love-mode'), 'Bharat ❤️ Isha Story');
@@ -83,24 +85,21 @@ export class Story {
       ['#play', '#alt', '#list'].forEach((s, i) => {
         const q = b[i]; $(s).hidden = !q; this.acts[i] = q && q[1]; if (q) put($(s), q[0]);
       });
-      $('#switch-mode').hidden = true;
       put($('#tale'), resume ? 'Free roam is paused. Continue or choose a story.' : 'Choose a city, then choose how you want to play.');
       return;
     }
 
     const MS = this.MS, n = this.next, N = MS.length, all = n >= N;
-    const play = this.on ? ['Keep going', () => G.play()] : ['Resume Free Play', () => G.play()];
-    const roam = ['Free Play', () => G.play()];
+    const play = ['Keep going', () => G.play()], roam = ['Free Play', () => G.play()];
     const list = n ? ['Missions', () => this.missions()] : null;
     const go = [n ? 'Continue Story' : (love ? 'Start Bharat ❤️ Isha Story' : 'Start Kanpur Bhaukaal'), () => this.start(n)];
-    const back = ['Back to Story Play', () => this.showStoryChoices()];
     let b;
     if (this.on) b = [play, ['Restart mission', () => this.start(this.n, true)], ['Leave mission', () => this.leave()]];
-    else if (this.free) b = [play, ['Story Play', () => this.showStoryChoices()], null];
-    else if (all) b = [roam, list, back];
-    else b = [go, roam, back];
-    ['#play', '#alt', '#list'].forEach((s, i) => {
-      const q = b[i]; $(s).hidden = !q; this.acts[i] = q && q[1]; if (q) put($(s), q[0]);
+    else if (all) b = [roam, list, null];
+    else if (n) b = [go, list, roam];
+    else b = [go, roam, null];
+    ['#play', '#alt', '#list'].forEach((sel, i) => {
+      const q = b[i]; $(sel).hidden = !q; this.acts[i] = q && q[1]; if (q) put($(sel), q[0]);
     });
     let status = '';
     if (this.on) status = 'Mission ' + (this.n + 1) + ' of ' + N + ': ' + MS[this.n].name;
