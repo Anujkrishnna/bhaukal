@@ -3,8 +3,8 @@ import { way } from './racers.js';
 import { along } from './net.js';
 
 // Story arrival points are on/near the roads that face each landmark entrance.
-const IIT_ROAD = [-2296.57, -1145.06]; // nearest mapped IIT approach road; the campus gate is off this road
-const IIT_GATE = [-2196.7, -1378.1];
+const IIT_ROAD = [-1863.73, -1399.40]; // mapped drivable road at IIT Kanpur Gate No. 1 (26.51097, 80.24666)
+const IIT_GATE = [-1864.61, -1398.65]; // entrance marker / opening camera look target
 const MIDWAY = [-1280, -1180];
 const HBTU_ROAD = [-350.8, -951.2];
 const HBTU_GATE = [-350.8, -941.2];
@@ -43,7 +43,7 @@ export const LOVE_MISSIONS = [
   {
     name: 'Chalo Aaj Milte Hain!',
     at: IIT_ROAD, look: IIT_GATE, time: 'day', cars: .85,
-    intro: 'IIT Kanpur hostel. Bharat is relaxing when Isha messages him. He grabs his bike and heads out to meet her at HBTU.',
+    intro: 'Bharat is at the IIT Kanpur Main Gate. Isha messages him, and he gets his bike ready for the journey to meet her at HBTU.',
     setup(S) {
       S.w = way(IIT_ROAD, HBTU_ROAD);
       S.bike = getBike(S, S.w, 18);
