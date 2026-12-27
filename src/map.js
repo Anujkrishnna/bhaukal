@@ -1,7 +1,7 @@
 // The city map: the full-screen one, which can be moved, zoomed and searched, and the round one in the corner of the game.
 import { TOUCH, at } from './touch.js'; import { clamp } from './util.js';
 import { net, WET, PLACES, SPOTS, TILE, tile, route, placeAt, along } from './net.js'; import { onWay } from './racers.js'; import { bring } from './lucknow.js';
-const $ = s => document.querySelector(s), FONT = '"Noto Sans","Noto Sans Devanagari","Nirmala UI",sans-serif', far = p => p.len < 950 ? `${Math.round(p.len / 10) * 10} m` : `${(p.len / 1000).toFixed(1)} km`;
+const $ = s => document.querySelector(s), FONT = '"Noto Sans","Noto Sans Devanagari","Nirmala UI",sans-serif', far = p => { const m = p.len * 4; return m < 950 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`; };
 const line = (k, p, w, f) => { k.strokeStyle = f; k.lineWidth = w; k.beginPath(); p.forEach((q, i) => i ? k.lineTo(q[0], q[1]) : k.moveTo(q[0], q[1])); k.stroke(); };
 const arrow = (k, r, line) => { k.fillStyle = '#b3201c'; k.strokeStyle = '#fff'; k.lineWidth = line; k.beginPath(); k.moveTo(0, -r); k.lineTo(r * .7, r * .77); k.lineTo(0, r * .38); k.lineTo(-r * .7, r * .77); k.closePath(); k.stroke(); k.fill(); };
 export class CityMap {
