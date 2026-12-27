@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { saved } from './boot.js'; import { clamp, damp, lin, angDiff } from './util.js'; import { along, roadAt, groundAt } from './net.js'; import { audio } from './audio.js';
-import { Human, GR, grp } from './people.js'; import { upright, goWide } from './touch.js'; import { Racer } from './racers.js'; import { MISSIONS, ENDING, rank } from './missions.js';
+import { Human, GR, grp } from './people.js'; import { upright, goWide } from './touch.js'; import { Racer } from './racers.js'; import { MISSIONS, ENDING, rank } from './missions.js'; import { LOVE_MISSIONS, LOVE_ENDING } from './love-missions.js';
+import { LOVE_LUCKNOW_MISSIONS, LOVE_LUCKNOW_ENDING } from './love-lucknow-missions.js';
 const $ = s => document.querySelector(s), PI = Math.PI, V = new THREE.Vector3(), W = new THREE.Vector3(), Mx = new THREE.Matrix4(), Q = new THREE.Quaternion(), S1 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), nap = ms => new Promise(r => setTimeout(r, ms));
 const num = n => Math.round(n).toLocaleString('en-IN'), min = t => `${Math.floor(Math.max(0, t) / 60)}:${String(Math.floor(Math.max(0, t) % 60)).padStart(2, '0')}`, far = d => d < 950 ? `${Math.round(d)} m` : `${(d / 1000).toFixed(1)} km`;
 const put = (e, s) => { if (e.textContent !== s) e.textContent = s; }, starry = n => '★'.repeat(n) + (n < 3 ? `<i>${'★'.repeat(3 - n)}</i>` : '');
@@ -10,46 +11,135 @@ const mark = (town, hide, on) => { $('#town').hidden = !!hide; put($('#town span
 const GOLD = '#ffc22e', RED = '#ff4a2e';
 export class Story {
   constructor(G) {
-    this.G = G; this.on = this.hold = this.busy = this.free = this.ended = false; this.n = 0; this.r = []; this.miss = []; this.acts = []; this.empty();
-    // what is kept: for every mission passed [stars, seconds, points]
-    try { const k = JSON.parse(saved.get('kstory')); if (Array.isArray(k?.r)) for (const q of k.r.slice(0, MISSIONS.length)) { if (!Array.isArray(q) || !q.every(Number.isFinite) || q.length < 3) break; this.r.push([clamp(Math.round(q[0]), 1, 3), Math.max(0, q[1]), Math.max(0, q[2])]); } this.ended = !!k?.e && this.r.length === MISSIONS.length; } catch { /* nothing kept yet */ }
-    $('#alt').onclick = () => this.acts[1]?.(); $('#list').onclick = () => this.acts[2]?.(); this.signs();
+    this.G = G; this.campaign = 'boss'; this.page = 'home'; this.on = this.hold = this.busy = this.free = this.ended = false; this.n = 0; this.r = []; this.miss = []; this.acts = []; this.empty();
+    this.loadCampaign();
+    $('#alt').onclick = () => this.acts[1]?.(); $('#list').onclick = () => this.acts[2]?.();
+    $('#classic-mode').onclick = () => this.selectCampaign('boss');
+    $('#love-mode').onclick = () => this.selectCampaign('love');
+    $('#switch-mode').onclick = () => this.showHome();
+    $('#back-story').onclick = () => this.showStoryChoices();
+    this.signs();
     addEventListener('keydown', e => { if (e.code === 'Enter' && !e.repeat && this.pick && !document.activeElement?.closest?.('#card')) this.pick(this.main); else if (this.closing && this.run && !e.repeat && (e.code === 'Enter' || e.code === 'Space' || e.code === 'Escape')) this.skip(); });
     addEventListener('pointerdown', () => { if (this.closing && this.run) this.skip(); });
   }
   empty() { this.racers = []; this.cars = []; this.people = []; this.things = []; this.goods = []; this.tips = []; this.foes = []; this.rules = []; this.aims = null; this.target = this.ride = this.run = this.wait = this.meter = this.left = null; this.time = this.wanted = 0; this.caught = null; this.text = this.tally = this.late = ''; this.up = this.away = this.closing = false; }
+  get storyCity() { return this.campaign === 'love' ? (this.G.choiceTown?.() || this.G.town()) : 'Kanpur'; }
+  get MS() { return this.campaign !== 'love' ? MISSIONS : this.storyCity === 'Lucknow' ? LOVE_LUCKNOW_MISSIONS : LOVE_MISSIONS; }
+  get finale() { return this.campaign !== 'love' ? ENDING : this.storyCity === 'Lucknow' ? LOVE_LUCKNOW_ENDING : LOVE_ENDING; }
+  get saveKey() { return this.campaign !== 'love' ? 'kstory' : this.storyCity === 'Lucknow' ? 'kstory-love-lucknow' : 'kstory-love'; }
+  loadCampaign() {
+    this.r = []; this.miss = []; this.ended = false; this.activeSaveKey = this.saveKey;
+    try {
+      const k = JSON.parse(saved.get(this.activeSaveKey));
+      if (Array.isArray(k?.r)) for (const q of k.r.slice(0, this.MS.length)) {
+        if (!Array.isArray(q) || !q.every(Number.isFinite) || q.length < 3) break;
+        this.r.push([clamp(Math.round(q[0]), 1, 3), Math.max(0, q[1]), Math.max(0, q[2])]);
+      }
+      this.ended = !!k?.e && this.r.length === this.MS.length;
+    } catch { /* nothing kept yet */ }
+  }
+  selectCampaign(campaign) {
+    if (this.on || this.busy || !['boss', 'love'].includes(campaign)) return;
+    if (campaign === 'boss') this.G.setTownChoice?.('Kanpur');
+    this.campaign = campaign; this.page = 'campaign';
+    this.free = false; this.loadCampaign(); this.menu();
+  }
+  showStoryChoices() {
+    if (this.on || this.busy) return;
+    this.page = 'stories'; this.free = false; this.menu();
+  }
+  showHome() {
+    if (this.on || this.busy) return;
+    this.page = 'home'; this.free = false; this.menu();
+  }
   get next() { return this.r.length; } get stars() { return this.r.reduce((n, q) => n + q[0], 0); } get P() { return this.G.player; } get touch() { return !!this.G.touch; }
   // how often this mission went wrong lately, four at most: each time it gets a little easier
   get ease() { return Math.min(4, this.miss[this.n] || 0); }
-  keep() { saved.set('kstory', JSON.stringify({ r: this.r, e: +this.ended })); }
+  keep() { saved.set(this.activeSaveKey || this.saveKey, JSON.stringify({ r: this.r, e: +this.ended })); }
 
   // ---- the menu: what its three buttons say and do
   first() { this.acts[0]?.(); }
   menu() {
-    const n = this.next, N = MISSIONS.length, all = n >= N, play = ['Keep going', () => this.G.play()], roam = ['Free play', () => this.G.play()], list = n ? ['Missions', () => this.missions()] : null, go = [n ? 'Continue story' : 'Start story', () => this.start(n)];
-    const away = !this.on && this.G.town() === 'Lucknow'; /* the story plays in Kanpur, so there free play comes first */ mark(this.G.town(), this.on || this.G.police.stars > 0 || this.G.police.busy, this.G.started);
-    const b = this.on ? [play, ['Restart mission', () => this.start(this.n, true)], ['Leave mission', () => this.leave()]] : this.free ? [play, ...all ? [list] : [go, list]] : all ? [roam, list] : away ? [roam, go, list] : [go, roam, list];
-    ['#play', '#alt', '#list'].forEach((s, i) => { const q = b[i]; $(s).hidden = !q; this.acts[i] = q && q[1]; if (q) put($(s), q[0]); });
-    put($('#tale'), this.on ? `Mission ${this.n + 1} of ${N}: ${MISSIONS[this.n].name}` : (away && !all ? `The story plays in Kanpur.${n ? ' ' : ''}` : '') + (all ? `Story finished. You are ${rank(this.stars)}, with ${this.stars} of ${N * 3} stars.` : n ? `Next is mission ${n + 1} of ${N}, ${MISSIONS[n].name}. You have ${this.stars} ${this.stars === 1 ? 'star' : 'stars'}.` : ''));
+    const G = this.G, page = this.page || 'home', love = this.campaign === 'love';
+    const town = G.choiceTown?.() || G.town();
+    const showTown = page === 'home' || page === 'stories';
+    $('#mode-select').hidden = page !== 'stories';
+    $('#modes').hidden = page === 'stories';
+    mark(town, !showTown, G.started);
+    $('#switch-mode').hidden = page !== 'stories';
+    $('#back-story').hidden = page !== 'campaign' || this.on;
+    if (page === 'stories') {
+      put($('#classic-mode'), 'Kanpur Bhaukaal');
+      put($('#love-mode'), 'Bharat ❤️ Isha Story');
+      put($('#switch-mode'), 'Back');
+      ['#play', '#alt', '#list'].forEach(s => { $(s).hidden = true; });
+      put($('#tale'), 'Choose a story for ' + town + '.');
+      return;
+    }
+    if (page === 'home') {
+      const resume = this.free && !this.on;
+      const b = [
+        [resume ? 'Resume Free Play' : 'Free Play', () => G.play()],
+        ['Story Play', () => this.showStoryChoices()]
+      ];
+      ['#play', '#alt', '#list'].forEach((s, i) => {
+        const q = b[i]; $(s).hidden = !q; this.acts[i] = q && q[1]; if (q) put($(s), q[0]);
+      });
+      put($('#tale'), resume ? 'Free roam is paused. Continue or choose a story.' : 'Choose a city, then choose how you want to play.');
+      return;
+    }
+
+    const MS = this.MS, n = this.next, N = MS.length, all = n >= N;
+    const play = [this.free && !this.on ? 'Resume Free Play' : 'Keep going', () => G.play()], roam = ['Free Play', () => G.play()];
+    const list = n ? ['Missions', () => this.missions()] : null;
+    const go = [n ? 'Continue Story' : (love ? 'Start Bharat ❤️ Isha Story' : 'Start Kanpur Bhaukaal'), () => this.start(n)];
+    let b;
+    if (this.on) b = [play, ['Restart mission', () => this.start(this.n, true)], ['Leave mission', () => this.leave()]];
+    else if (this.free) b = [play, go, list];
+    else if (all) b = [roam, list, null];
+    else if (n) b = [go, list, roam];
+    else b = [go, roam, null];
+    ['#play', '#alt', '#list'].forEach((sel, i) => {
+      const q = b[i]; $(sel).hidden = !q; this.acts[i] = q && q[1]; if (q) put($(sel), q[0]);
+    });
+    let status = '';
+    if (this.on) status = 'Mission ' + (this.n + 1) + ' of ' + N + ': ' + MS[this.n].name;
+    else if (all) status = love
+      ? '10 missions completed · BHARAT ❤️ ISHA · ' + this.storyCity + ' Edition.'
+      : 'Story finished. You are ' + rank(this.stars) + ', with ' + this.stars + ' of ' + (N * 3) + ' stars.';
+    else if (n) status = 'Next is mission ' + (n + 1) + ' of ' + N + ', ' + MS[n].name + '. You have ' + this.stars + ' ' + (this.stars === 1 ? 'star' : 'stars') + '.';
+    else if (love) status = '10 missions · ' + this.storyCity + ' Edition · Bharat and Isha.';
+    else status = 'Original Kanpur Bhaukaal story.';
+    put($('#tale'), status);
   }
-  async missions() { const n = this.next, i = await this.card({ small: `${this.stars} of ${MISSIONS.length * 3} stars`, title: 'Missions', list: MISSIONS.map((m, i) => [m.name, i <= n, this.r[i]?.[0] || 0]), acts: [['Back', -1]] }); if (i >= 0) this.start(i); else this.back(); }
+  async missions() { const MS = this.MS, n = this.next, i = await this.card({ small: this.stars + ' of ' + (MS.length * 3) + ' stars', title: this.campaign === 'love' ? (this.storyCity === 'Lucknow' ? 'Bharat ❤️ Isha · Lucknow Missions' : 'Bharat ❤️ Isha · Kanpur Missions') : 'Kanpur ka Boss · Missions', list: MS.map((m, i) => [m.name, i <= n, this.r[i]?.[0] || 0]), acts: [['Back', -1]] }); if (i >= 0) this.start(i); else this.back(); }
   back() { $('#menu').classList.remove('off'); this.menu(); }
 
   // ---- from one mission to the next
   async start(i, again) {
-    const G = this.G, M = MISSIONS[i], hud = G.hud; if (!M || this.busy || upright()) return; this.busy = true; if (G.touch) goWide(); audio.start(); audio.mute(false);
+    const G = this.G, M = this.MS[i], hud = G.hud; if (!M || this.busy || upright()) return; this.busy = true; if (G.touch) goWide(); audio.start(); audio.mute(false);
     try {
       G.live = false; G.halt = true; this.hide(); $('#menu').classList.add('off'); while (G.busy) await nap(30); if (!this.on) this.was = hud.pts; const p = G.player.pos, near = again && G.started && G.env.name === M.time && Math.hypot(p.x - M.at[0], p.z - M.at[1]) < 70;
-      G.started = this.on = true; this.free = false; this.n = i; this.clean(); G.traffic.share = M.cars ?? 1; if (near) { this.sweep(M.at[0], M.at[1], 60, true); G.land(...M.at); } else await G.travel(...M.at, M.time);
-      hud.pts = hud.shown = hud.n = hud.t = 0; M.setup(this); G.halt = false; G.cine = this.orbit();
-      if (!again && !await this.card({ small: `Mission ${i + 1} of ${MISSIONS.length}`, title: M.name, text: M.intro, rows: this.r[i] ? [['Best so far', starry(this.r[i][0]), 1]] : [], acts: [['Start', 1], ['Back', 0]] })) { this.busy = false; return this.leave(); }
+      G.started = this.on = true; this.free = false; this.page = 'campaign'; this.n = i; this.clean(); G.traffic.share = M.cars ?? 1; if (this.campaign === 'love' && this.storyCity === 'Lucknow') await G.loadLucknow?.(); if (near) { this.sweep(M.at[0], M.at[1], 60, true); G.land(...M.at); } else await G.travel(...M.at, M.time);
+      hud.pts = hud.shown = hud.n = hud.t = 0; M.setup(this);
+      if (M.look) {
+        const P = G.player, at = P.pos, dx = M.look[0] - at.x, dz = M.look[1] - at.z, L = Math.hypot(dx, dz) || 1;
+        const y = Math.atan2(dx, dz); P.h.yaw = y; P.yaw = y + PI; G.focus.copy(P.h.pos);
+        G.halt = false;
+        G.cine = this.shot(
+          [at.x - dx / L * 18 - dz / L * 8, at.y + 6.5, at.z - dz / L * 18 + dx / L * 8],
+          [at.x - dx / L * 11 - dz / L * 4, at.y + 4.8, at.z - dz / L * 11 + dx / L * 4],
+          [M.look[0], 8, M.look[1]], 3.2, 44
+        );
+      } else { G.halt = false; G.cine = this.orbit(); }
+      if (!again && !await this.card({ small: `Mission ${i + 1} of ${this.MS.length}`, title: M.name, text: M.intro, rows: this.r[i] ? [['Best so far', starry(this.r[i][0]), 1]] : [], acts: [['Start', 1], ['Back', 0]] })) { this.busy = false; return this.leave(); }
       this.begin(M.run(this));
     } finally { this.busy = false; }
   }
   begin(run) { const G = this.G; G.cine = null; G.halt = false; G.live = true; this.time = 0; $('#hud').classList.add('on', 'story'); this.run = run; G.idleMouse = 9; G.lock(); this.paint(); if (upright()) G.act('KeyP'); /* the phone was turned while the place was built */ }
   hide() { const G = this.G; G.letGo(); for (const k in G.K) if (G.K[k] === true) G.K[k] = false; $('#hud').classList.remove('on'); this.hush(); if (document.pointerLockElement) document.exitPointerLock(); }
   async finish(win, o) {
-    const G = this.G, i = this.n, M = MISSIONS[i], N = MISSIONS.length; this.run = null; this.busy = true; G.live = false; this.hide(); this.to(null); this.tips = []; for (const r of this.racers) { r.top = 0; r.prey = null; }
+    const G = this.G, i = this.n, M = this.MS[i], N = this.MS.length; this.run = null; this.busy = true; G.live = false; this.hide(); this.to(null); this.tips = []; for (const r of this.racers) { r.top = 0; r.prey = null; }
     if (!o.film) G.cine = this.orbit(); win ? audio.win() : audio.lose(); G.drag = .35; await nap(1200); G.drag = 0;
     this.miss[i] = win ? 0 : (this.miss[i] || 0) + 1; if (!win) { const a = await this.card({ bad: true, small: `Mission ${i + 1}: ${M.name}`, title: 'Mission failed', text: o.why, acts: [['Try again', 1], ['Leave', 0]] }); this.busy = false; return a ? this.start(i, true) : this.leave(); }
     const st = clamp(o.stars, 1, 3), p = Math.round(G.hud.pts), was = this.r[i]; this.r[i] = was ? [Math.max(was[0], st), Math.min(was[1], this.time), Math.max(was[2], p)] : [st, this.time, p]; this.keep();
@@ -60,12 +150,18 @@ export class Story {
   async leave(then) { const G = this.G; G.live = false; G.halt = true; this.hide(); this.clean(true); G.safe(); this.on = false; $('#hud').classList.remove('story'); G.hud.pts = G.hud.shown = this.was || 0; if (!then) this.back(); await this.light(); then?.(); }
   async light() { const G = this.G; while (G.busy) await nap(30); if (G.env.name !== G.clock) await G.setTime(G.clock, true); }
   async end() {
-    const G = this.G, E = ENDING; if (this.busy) return; this.busy = this.on = true; G.halt = true; $('#menu').classList.add('off'); this.clean(); G.traffic.share = 0; while (G.busy) await nap(30); await G.travel(...E.at, E.time); E.setup(this); this.busy = false; this.closing = true; this.film(true); G.halt = false; G.live = false; this.run = E.run(this);
+    const G = this.G, E = this.finale; if (this.busy) return; this.busy = this.on = true; G.halt = true; $('#menu').classList.add('off'); this.clean(); G.traffic.share = 0; while (G.busy) await nap(30); await G.travel(...E.at, E.time); E.setup(this);
+    if (E.look) { const P = G.player, at = P.pos, dx = E.look[0] - at.x, dz = E.look[1] - at.z, L = Math.hypot(dx, dz) || 1; const y = Math.atan2(dx, dz); P.h.yaw = y; P.yaw = y + PI; G.focus.copy(P.h.pos); G.cine = this.shot([at.x - dx / L * 18 - dz / L * 8, at.y + 6.5, at.z - dz / L * 18 + dx / L * 8], [at.x - dx / L * 11 - dz / L * 4, at.y + 4.8, at.z - dz / L * 11 + dx / L * 4], [E.look[0], 8, E.look[1]], 3.2, 44); }
+    this.busy = false; this.closing = true; this.film(true); G.halt = false; G.live = false; this.run = E.run(this);
   }
   skip() { if (this.time > 1.5) { this.time = 0; this.credits(); } }
   async credits() {
-    const G = this.G, N = MISSIONS.length; this.run = null; this.closing = false; this.film(false, true); this.hush(); this.ended = true; this.keep(); audio.win(); const s = this.stars, t = this.r.reduce((n, q) => n + q[1], 0), p = this.r.reduce((n, q) => n + q[2], 0);
-    const a = await this.card({ small: 'The end. Your rank:', title: rank(s), rows: [['Total time', min(t)], ['Score', num(p)], ['Stars', `${s} of ${N * 3}`]], text: s < N * 3 - 1 ? 'Play any mission again for more stars and a higher rank.' : 'From one bag and no money to the top of the city. Kanpur is yours.', acts: [['Free play', 1], ['Missions', 2]] });
+    const G = this.G, N = this.MS.length, love = this.campaign === 'love';
+    this.run = null; this.closing = false; this.film(false, true); this.hush(); this.ended = true; this.keep(); audio.win();
+    const s = this.stars, t = this.r.reduce((n, q) => n + q[1], 0), p = this.r.reduce((n, q) => n + q[2], 0);
+    const a = love
+      ? await this.card({ small: 'MISSION PASSED! · 10 MISSIONS COMPLETED · ' + this.storyCity.toUpperCase() + ' CITY', title: this.storyCity === 'Lucknow' ? 'GTA BHAUKAAL: LUCKNOW EDITION' : 'BHAUKAAL: THE LOVE STORY', sub: 'BHARAT ❤️ ISHA', rows: [['Missions', N + ' completed'], ['Total time', min(t)], ['Stars', s + ' of ' + (N * 3)]], text: this.storyCity === 'Lucknow' ? 'Nawabon ke sheher mein ek safar, do dil aur dher saari yaadein!' : 'Ek sheher, ek safar, do dil aur dher saari yaadein!\n\n“Kanpur ka bhaukaal apni jagah, par Isha ke saamne sab fail!”', acts: [['Free play', 1], ['Missions', 2]] })
+      : await this.card({ small: 'The end. Your rank:', title: rank(s), rows: [['Total time', min(t)], ['Score', num(p)], ['Stars', `${s} of ${N * 3}`]], text: s < N * 3 - 1 ? 'Play any mission again for more stars and a higher rank.' : 'From one bag and no money to the top of the city. Kanpur is yours.', acts: [['Free play', 1], ['Missions', 2]] });
     G.land(this.P.pos.x, this.P.pos.z); await this.leave(a === 1 ? () => G.play() : () => this.missions());
   }
 
@@ -178,7 +274,7 @@ export class Story {
     if (zone) { const y = groundAt(T.x, T.z), k = 1 + Math.sin(G.time * 3) * .03; this.beam.position.set(T.x, y, T.z); this.beam.scale.set(T.r, T.r > 10 ? .8 : 5.5, T.r); this.ring.geometry = this.rings[+(T.r > 10)]; this.ring.position.set(T.x, y + .06, T.z); this.ring.scale.set(T.r * k, 1, T.r * k); } if (this.on && G.live) this.paint(); else if (!this.on || G.cine) $('#pin').classList.remove('on');
   }
   paint() {
-    const g = $('#goal'), R = this.ride, off = this.away && R; put(g.firstElementChild, `${this.n + 1}. ${MISSIONS[this.n].name}`); put(g.children[1], off ? `Get back in ${R.name}` : this.text); const t = this.left !== null ? min(Math.ceil(this.left)) : this.up ? min(this.time) : '', e = $('#gtime'); put(e, t); e.classList.toggle('low', this.left !== null && this.left < 10); put($('#gcount'), this.tally);
+    const g = $('#goal'), R = this.ride, off = this.away && R; put(g.firstElementChild, `${this.n + 1}. ${this.MS[this.n].name}`); put(g.children[1], off ? `Get back in ${R.name}` : this.text); const t = this.left !== null ? min(Math.ceil(this.left)) : this.up ? min(this.time) : '', e = $('#gtime'); put(e, t); e.classList.toggle('low', this.left !== null && this.left < 10); put($('#gcount'), this.tally);
     const b = $('#gbar'), m = this.meter; b.classList.toggle('on', !!m); if (m) { put(b.firstElementChild, m[0]); const w = `${Math.round(clamp(m[1], 0, 1) * 100)}%`, i = b.querySelector('em'); if (i.style.width !== w) i.style.width = w; const c = m[2] ? '#ff5a3c' : ''; if (i.style.background !== c) i.style.background = c; } const T = off ? { x: R.v.pos.x, z: R.v.pos.z, y: 1.4 } : this.target; this.pin(T);
   }
   // the sign on the screen: over the place itself, or at the edge on the side to turn to
