@@ -120,7 +120,7 @@ export class Story {
     const G = this.G, M = this.MS[i], hud = G.hud; if (!M || this.busy || upright()) return; this.busy = true; if (G.touch) goWide(); audio.start(); audio.mute(false);
     try {
       G.live = false; G.halt = true; this.hide(); $('#menu').classList.add('off'); while (G.busy) await nap(30); if (!this.on) this.was = hud.pts; const p = G.player.pos, near = again && G.started && G.env.name === M.time && Math.hypot(p.x - M.at[0], p.z - M.at[1]) < 70;
-      G.started = this.on = true; this.free = false; this.page = 'campaign'; this.n = i; this.clean(); G.traffic.share = M.cars ?? 1; if (this.campaign === 'love' && this.storyCity === 'Lucknow') await G.loadLucknow?.(); if (near) { this.sweep(M.at[0], M.at[1], 60, true); G.land(...M.at); } else await G.travel(...M.at, M.time, !!M.exactStart, M.yaw ?? 0);
+      G.started = this.on = true; this.free = false; this.page = 'campaign'; this.n = i; this.clean(); G.traffic.share = M.cars ?? 1; if (this.campaign === 'love' && this.storyCity === 'Lucknow') await G.loadLucknow?.(); if (near) { this.sweep(M.at[0], M.at[1], 60, true); if (M.exactStart) { G.calm(); G.player.place(M.at[0], .15, M.at[1]); G.player.h.vel.set(0, 0, 0); G.player.h.yaw = M.yaw ?? 0; G.player.yaw = (M.yaw ?? 0) + PI; G.focus.set(M.at[0], 0, M.at[1]); } else G.land(...M.at); } else await G.travel(...M.at, M.time, !!M.exactStart, M.yaw ?? 0);
       hud.pts = hud.shown = hud.n = hud.t = 0; M.setup(this);
       if (M.look) {
         const P = G.player, at = P.pos, dx = M.look[0] - at.x, dz = M.look[1] - at.z, L = Math.hypot(dx, dz) || 1;
