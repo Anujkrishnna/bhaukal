@@ -26,6 +26,7 @@ const meetIsha = (S, w, s = 12) => {
   S.face(girl, S.P.h.pos);
   return girl;
 };
+const ishaAtHbtuGate = S => S.person('kurti', { x: HBTU_ROAD[0] + 4, z: HBTU_ROAD[1] + 1, yaw: 0 }, null, 'Isha');
 const destination = (w, s = w.len - 8) => along(w, Math.max(3, Math.min(w.len - 3, s)), -2, {});
 function* pickupCutscene(S) {
   const p = S.bike.pos, q = S.isha.h.pos;
@@ -85,7 +86,7 @@ export const LOVE_MISSIONS = [
     intro: 'Bharat reaches HBTU. Isha walks out of the college gate, ready for the day ahead.',
     setup(S) {
       S.w = way(HBTU_ROAD, CAFE_ROAD);
-      S.isha = meetIsha(S, S.w, 11);
+      S.isha = ishaAtHbtuGate(S);
       S.bike = getBike(S, S.w, 25);
       S.stand(S.side(S.w, 6, 1.5, -1), S.isha.h.pos);
       S.face(S.isha, S.P.h.pos);
@@ -112,7 +113,7 @@ export const LOVE_MISSIONS = [
     intro: 'Bharat and Isha ride towards a café near Z Square. Coffee and snacks are on the menu.',
     setup(S) {
       S.w = way(HBTU_ROAD, CAFE_ROAD);
-      S.isha = meetIsha(S, S.w, 10);
+      S.isha = ishaAtHbtuGate(S);
       S.bike = getBike(S, S.w, 22);
       S.stand(S.side(S.w, 5, 1.5, -1), S.isha.h.pos);
     },
@@ -160,7 +161,7 @@ export const LOVE_MISSIONS = [
     intro: 'The café visit is over. Bharat asks for the next destination and Isha picks Moti Jheel Garden.',
     setup(S) {
       S.w = way(CAFE_ROAD, MOTI_ROAD);
-      S.isha = meetIsha(S, S.w, 10);
+      S.isha = ishaAtHbtuGate(S);
       S.bike = getBike(S, S.w, 22);
       S.stand(S.side(S.w, 5, 1.5, -1), S.isha.h.pos);
     },
@@ -225,7 +226,7 @@ export const LOVE_MISSIONS = [
     intro: 'It is getting late. Isha needs to return to HBTU. Bharat promises to drop her safely.',
     setup(S) {
       S.w = way(MOTI_ROAD, HBTU_ROAD);
-      S.isha = meetIsha(S, S.w, 10);
+      S.isha = ishaAtHbtuGate(S);
       S.bike = getBike(S, S.w, 22);
       S.stand(S.side(S.w, 5, 1.5, -1), S.isha.h.pos);
     },
@@ -250,7 +251,7 @@ export const LOVE_MISSIONS = [
     intro: 'Bharat drops Isha at the HBTU Main Gate. They say goodbye and promise to meet again soon.',
     setup(S) {
       S.w = way(HBTU_ROAD, CAFE_ROAD);
-      S.isha = meetIsha(S, S.w, 9);
+      S.isha = ishaAtHbtuGate(S);
       S.stand(S.side(S.w, 5, 2, -1), S.isha.h.pos);
       S.face(S.isha, S.P.h.pos);
     },
@@ -273,7 +274,7 @@ export const LOVE_ENDING = {
   time: 'night',
   setup(S) {
     S.w = way(HBTU_ROAD, CAFE_ROAD);
-    S.isha = meetIsha(S, S.w, 9);
+    S.isha = ishaAtHbtuGate(S);
     S.stand(S.side(S.w, 5, 2, -1), S.isha.h.pos);
     S.face(S.isha, S.P.h.pos);
   },
