@@ -86,7 +86,7 @@ export const LOVE_MISSIONS = [
       yield* S.reach({ x: GURUDEV_ROAD[0], z: GURUDEV_ROAD[1] }, { r: 14, stop: 3, name: 'Gurudev Chauraha Metro Station · Khyora' });
       yield S.say('Bharat', 'Gurudev Chauraha aa gaya. Ab HBTU East Campus, Nawabganj chalte hain.');
       S.goal('Reach HBTU East Campus, Nawabganj');
-      yield* S.reach({ x: HBTU_GATE[0], z: HBTU_GATE[1] }, { r: 70, stop: 3, name: 'HBTU East Campus Main Gate · Nawabganj' });
+      yield* S.reach({ x: HBTU_GATE[0], z: HBTU_GATE[1] }, { r: 80, stop: 3, name: 'HBTU East Campus Main Gate · Nawabganj' });
       return win('Bharat reaches HBTU East Campus in Nawabganj after riding through Kalyanpur and Gurudev Chauraha.');
     }
   },
